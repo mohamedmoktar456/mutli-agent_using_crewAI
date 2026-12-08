@@ -90,8 +90,8 @@ def _run_workflow(
     project_name: str,
     output_directory: Path,
     process_mode: str,
-) -> tuple[float, list[str], list[str]]:
-    """Run one CrewAI process mode and return its elapsed time and output checks."""
+) -> tuple[float, int, int, int, list[str], list[str]]:
+    """Run one CrewAI process and return duration, token usage, and output checks."""
     completed: set[str] = set()
     progress_events: Queue[str] = Queue()
     crew, _, tasks = build_crew(
@@ -177,7 +177,18 @@ def _run_workflow(
         tasks,
         process_mode,
     )
-    return elapsed_seconds, missing_files, syntax_issues
+    usage = getattr(crew, "usage_metrics", None)
+    total_tokens = int(getattr(usage, "total_tokens", 0) or 0)
+    prompt_tokens = int(getattr(usage, "prompt_tokens", 0) or 0)
+    completion_tokens = int(getattr(usage, "completion_tokens", 0) or 0)
+    return (
+        elapsed_seconds,
+        total_tokens,
+        prompt_tokens,
+        completion_tokens,
+        missing_files,
+        syntax_issues,
+    )
 
 
 load_dotenv()
@@ -342,17 +353,24 @@ if submitted:
                 "Compare both": ["hierarchical", "sequential"],
             }[workflow_selection]
             compare_both = workflow_selection == "Compare both"
-            results: dict[str, tuple[float, list[str], list[str]]] = {}
+            results: dict[str, tuple[float, int, int, int, list[str], list[str]]] = {}
 
             for process_mode in process_modes:
                 mode_directory = output_root / process_mode.title() / run_id
-                elapsed, missing_files, syntax_issues = _run_workflow(
+                elapsed, total_tokens, prompt_tokens, completion_tokens, missing_files, syntax_issues = _run_workflow(
                     request,
                     project_name,
                     mode_directory,
                     process_mode,
                 )
-                results[process_mode] = (elapsed, missing_files, syntax_issues)
+                results[process_mode] = (
+                    elapsed,
+                    total_tokens,
+                    prompt_tokens,
+                    completion_tokens,
+                    missing_files,
+                    syntax_issues,
+                )
 
             if compare_both:
                 hierarchical_time = results["hierarchical"][0]
@@ -367,9 +385,16 @@ if submitted:
                     f"**Sequential:** {sequential_time:.1f} seconds  ·  **Faster this run:** {faster_mode}"
                 )
 
-            for process_mode, (elapsed, missing_files, syntax_issues) in results.items():
+            for process_mode, (elapsed, total_tokens, prompt_tokens, completion_tokens, missing_files, syntax_issues) in results.items():
                 folder = Path("output") / process_mode.title() / run_id
-                st.caption(f"Output ({process_mode.title()}) · {elapsed:.1f}s · files saved in `{folder}/`")
+                with st.container(border=True):
+                    st.markdown(f"#### {process_mode.title()} workflow results")
+                    runtime_col, total_col, input_col, output_col = st.columns(4)
+                    runtime_col.metric("Runtime", f"{elapsed:.1f} s")
+                    total_col.metric("Total tokens", f"{total_tokens:,}")
+                    input_col.metric("Input tokens", f"{prompt_tokens:,}")
+                    output_col.metric("Output tokens", f"{completion_tokens:,}")
+                    st.caption(f"Project files saved in `{folder}/`")
                 if missing_files:
                     st.warning(f"{process_mode.title()} output is incomplete; missing or empty files: " + ", ".join(missing_files))
                 elif syntax_issues:

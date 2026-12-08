@@ -21,7 +21,6 @@ class ProjectDeliveryTeam:
         progress_callback: Callable[[str], None] | None = None,
         output_directory: str | Path | None = None,
     ) -> None:
-        self.llm = llm
         self.progress_callback = progress_callback
         self.config_directory = Path(__file__).resolve().parent / "crew_config"
         self.agents_config = yaml.safe_load((self.config_directory / "agents.yaml").read_text(encoding="utf-8"))

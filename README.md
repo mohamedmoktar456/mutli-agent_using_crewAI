@@ -1,111 +1,265 @@
-# CrewAI Multi-Agent Project Team
+<div align="center">
 
-A Streamlit application that demonstrates a four-agent CrewAI engineering workflow. The Engineering Lead coordinates backend, frontend, and test engineers to produce a design, Python modules, a Gradio app, and unit tests.
+# Northstar · Engineering Studio
 
-## Team roles
+### Turn a project brief into a reviewable, runnable starter project.
 
-1. **Engineering Lead** defines module boundaries and acceptance criteria, then delegates implementation work.
-2. **Backend Engineer** writes the business logic in `backend.py`.
-3. **Frontend Engineer** writes a Gradio interface in `app.py` that uses the backend module.
-4. **Test Engineer** writes standard-library unit tests in `test_backend.py`.
+Four specialized [CrewAI](https://www.crewai.com/) agents plan, build, and check a small application. Follow the work in a [Streamlit](https://streamlit.io/) interface, compare orchestration styles, and review every generated file in its own output folder.
 
-Each run saves `design.md`, `backend.py`, `app.py`, and `test_backend.py` together under `output/Hierarchical/<run-id>/` or `output/Sequential/<run-id>/`, then adds `README.md`, `requirements.txt`, and `pyproject.toml` for `uv`. The app checks that the four agent deliverables exist and checks Python syntax. It shows the output folder path; it does not preview or download generated files. Tests are generated but are not executed automatically; no custom agent tools or sandbox execution are enabled.
+![Python](https://img.shields.io/badge/Python-3.10%E2%80%933.13-3776AB?logo=python&logoColor=white)
+![CrewAI](https://img.shields.io/badge/Multi--agent-CrewAI-6B4EFF)
+![UI](https://img.shields.io/badge/UI-Streamlit-FF4B4B?logo=streamlit&logoColor=white)
+![Generated UI](https://img.shields.io/badge/Generated%20apps-Gradio-F97316)
 
-## Requirements
+[Quick start](#-quick-start) · [Screenshots](#-screenshots) · [How it works](#-how-it-works) · [Configuration](#-model-configuration) · [Generated output](#-generated-project-output)
 
-- Python 3.10–3.13
-- A Gemini API key for the included free-tier configuration; an OpenAI key is optional for alternate setups
+</div>
 
-## Setup
+---
+
+## Contents
+
+- [Screenshots](#-screenshots)
+- [What it does](#-what-it-does)
+- [How it works](#-how-it-works)
+- [Quick start](#-quick-start)
+- [Model configuration](#-model-configuration)
+- [Using the app](#-using-the-app)
+- [Generated project output](#-generated-project-output)
+- [Project structure](#-project-structure)
+- [Limitations and troubleshooting](#-limitations-and-troubleshooting)
+- [Related documentation](#-related-documentation)
+
+## 📸 Screenshots
+
+### Northstar project workspace
+
+The main screen introduces the specialist team and collects the project brief, constraints, and workflow choice.
+
+![Northstar Engineering Studio dashboard](docs/images/northstar-dashboard.png)
+
+### Workflow timing and token usage
+
+Each workflow result shows elapsed time and CrewAI-reported total, input, and output tokens. Compare mode displays a separate result card for each orchestration style.
+
+![Hierarchical and Sequential workflow results with runtime and token metrics](docs/images/workflow-results.png)
+
+## ✨ What it does
+
+Northstar accepts a product idea and produces a small engineering starter project. The Engineering Lead first writes `design.md`, the team's execution contract. Three specialist agents then deliver the backend, Gradio UI, and backend unit tests according to the design.
+
+| Specialist | Responsibility | Deliverable |
+|---|---|---|
+| **Engineering Lead** | Defines scope, module boundaries, interfaces, assignments, and acceptance criteria | `design.md` |
+| **Backend Engineer** | Implements application business logic to the design | `backend.py` |
+| **Frontend Engineer** | Builds a Gradio interface using the backend contract | `app.py` |
+| **Test Engineer** | Writes standard-library unit tests for backend behavior | `test_backend.py` |
+
+## 🧭 How it works
+
+```mermaid
+flowchart LR
+    U[Project brief] --> C{Choose workflow}
+    C -->|Hierarchical| H[Engineering Lead coordinates]
+    C -->|Sequential| S[Tasks run in defined order]
+    C -->|Compare both| H
+    C -->|Compare both| S
+    H --> D1[design.md]
+    D1 --> B1[backend.py]
+    B1 --> F1[app.py]
+    B1 --> T1[test_backend.py]
+    S --> D2[Engineering Lead writes design]
+    D2 --> B2[Backend Engineer]
+    B2 --> F2[Frontend Engineer]
+    F2 --> T2[Test Engineer]
+    B1 --> O[Mode-labeled output folder]
+    F1 --> O
+    T1 --> O
+    B2 --> O
+    F2 --> O
+    T2 --> O
+```
+
+Choose one of three options in the UI:
+
+- **Hierarchical** — CrewAI's Engineering Lead acts as manager and coordinates the specialist work.
+- **Sequential** — tasks execute in their listed order: design, backend, frontend, tests.
+- **Compare both** — runs the same brief once in each mode and saves each result separately. It makes two workflow runs' worth of model requests.
+
+The progress panel reports task completion. After a successful run, a result card shows **runtime**, **total tokens**, **input tokens**, and **output tokens** for that structure.
+
+## 🚀 Quick start
+
+### 1. Requirements
+
+- Python 3.10 to 3.13
+- An API key for each provider used by the agents in `delivery_team/crew_config/agents.yaml`
+
+### 2. Create an environment and install dependencies
+
+**Windows PowerShell**
+
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+```
+
+**macOS / Linux**
 
 ```bash
 python -m venv .venv
-```
-
-Activate the environment:
-
-```powershell
-# Windows PowerShell
-.venv\Scripts\Activate.ps1
-```
-
-```bash
-# macOS/Linux
 source .venv/bin/activate
+python -m pip install -r requirements.txt
 ```
 
-Install the dependencies:
+### 3. Configure API keys
 
-```bash
-pip install -r requirements.txt
-```
-
-Copy `.env.example` to `.env` and add the API keys for the providers configured in `delivery_team/crew_config/agents.yaml`. The YAML file is the only source for each agent's provider and model; `.env` supplies credentials only:
+Copy `.env.example` to `.env` and add valid provider keys for the models selected in `agents.yaml`:
 
 ```env
-GEMINI_API_KEY=your-gemini-api-key-here
-OPENAI_API_KEY=your-openai-api-key-here
+GEMINI_API_KEY=your-gemini-api-key
+OPENAI_API_KEY=your-openai-api-key
 ```
 
-Start the application:
+Only include keys for providers you use. For Gemini, `GOOGLE_API_KEY` is accepted as an alternative. Keep `.env` private; do not commit or share it.
+
+### 4. Launch Northstar
 
 ```bash
 streamlit run app.py
 ```
 
-## Configure providers per agent
+Streamlit prints a local URL, usually `http://localhost:8501`, to open in your browser.
 
-Edit the `llm` value for each agent in `delivery_team/crew_config/agents.yaml`. Use one of these `provider/model` formats:
+## 🔑 Model configuration
 
-| Provider | Example YAML `llm` |
+`delivery_team/crew_config/agents.yaml` is the **single source of truth** for provider and model selection. Each agent's `llm` value uses `provider/model` format. The application matches it to a key in `.env`.
+
+| Provider | YAML value example | Environment key |
 |---|---|---|
-| Gemini | `gemini/gemini-3.5-flash-lite` |
-| OpenAI | `openai/gpt-5.4-mini` |
+| Gemini | `gemini/gemini-3.5-flash-lite` | `GEMINI_API_KEY` or `GOOGLE_API_KEY` |
+| OpenAI | `openai/gpt-5.4-mini` | `OPENAI_API_KEY` |
 
-For example, to use OpenAI for the lead and Gemini for the engineers, configure the YAML like this:
+For example, assign OpenAI to the lead and Gemini to the engineers by editing the corresponding entries:
 
 ```yaml
 engineering_lead:
   llm: openai/gpt-5.4-mini
 backend_engineer:
   llm: gemini/gemini-3.5-flash-lite
+frontend_engineer:
+  llm: gemini/gemini-3.5-flash-lite
+test_engineer:
+  llm: gemini/gemini-3.5-flash-lite
 ```
 
-The app reads each model from YAML and matches it to `OPENAI_API_KEY` or `GEMINI_API_KEY` (`GOOGLE_API_KEY` also works for Gemini). Optional `<AGENT>_API_KEY` variables can supply separate credentials; provider and model environment overrides are not used. Keep API keys in `.env`, never in YAML.
+`.env` holds credentials, not provider/model overrides. Optional `<AGENT>_API_KEY` variables can supply a distinct key for one role. Availability, billing, and free-tier quotas are controlled by the provider and account; check those limits before running jobs. **Compare both** uses each agent's configured model for both runs.
 
-Gemini 3.5 Flash-Lite is listed with free input and output on the Gemini API free tier, subject to usage quotas and project availability. OpenAI API calls use separate API billing and may fail if the organization has no credits.
+## 📝 Using the app
 
-## Workflow
+1. Enter a project name, product type, and a concise brief describing the users and essential behavior.
+2. Add constraints such as framework, timeline, storage choice, and integrations to avoid.
+3. Select **Hierarchical**, **Sequential**, or **Compare both**.
+4. Click **Generate engineering files** and monitor task progress.
+5. Review the runtime and token metrics, then open the displayed output folder.
 
-Choose **Hierarchical**, **Sequential**, or **Compare both** in the form; the app requires an explicit choice. Hierarchical mode lets the Engineering Lead coordinate the specialists; Sequential mode runs the defined task order. Each run has an elapsed-time timer. Compare both runs the same brief twice, reports both durations, and saves files separately under `output/Hierarchical/<run-id>/` and `output/Sequential/<run-id>/`; it uses twice the model quota. Each folder's README and design.md also identify its workflow mode.
+For a first run, click **Fill a quick example** to prefill a small to-do app brief.
 
-In either mode, the Engineering Lead writes `design.md` first as the execution contract: it defines module interfaces, assignments, and acceptance criteria. Each specialist receives that design as task context and has a fixed deliverable: Backend Engineer writes `backend.py`, Frontend Engineer writes `app.py` using the backend contract, and Test Engineer writes `test_backend.py` against the backend implementation. CrewAI saves each deliverable in the corresponding output folder.
+## 📦 Generated project output
 
-For a quick first run, use the app's **Fill a quick example** button. It supplies a small to-do list project with no login or external integrations. Each task output is saved by CrewAI to its own file in the shared run directory.
-
-## Code structure
+Each run gets a unique folder. Compare mode separates its two runs so they are easy to inspect independently:
 
 ```text
-delivery_team/
-├── config.py                 # Provider settings and LLM setup
-├── team.py                   # Crew process selection and shared output workflow
-└── crew_config/
-    ├── agents.yaml            # All four engineering roles in one file
-    └── tasks.yaml             # Design, backend, frontend, and test tasks
+output/
+├── Hierarchical/<run-id>/
+│   ├── design.md
+│   ├── backend.py
+│   ├── app.py
+│   ├── test_backend.py
+│   ├── README.md
+│   ├── requirements.txt
+│   └── pyproject.toml
+└── Sequential/<run-id>/
+    └── same deliverables
 ```
 
-`crew.py` remains as a compatibility import, while the Streamlit app uses `delivery_team` directly.
+Run a generated project from inside its output folder:
 
-All four agent definitions are kept together in `delivery_team/crew_config/agents.yaml`; their tasks are in `delivery_team/crew_config/tasks.yaml`. The application code reads both YAML files to assemble the selected crew process: Hierarchical or Sequential.
+```bash
+python -m pip install -r requirements.txt
+python app.py
+```
 
-To run generated files, open the displayed mode-labeled folder under `output/` and run `uv sync` followed by `uv run python app.py`. You can also install `requirements.txt` with pip and run `python app.py`. Run generated backend tests manually with `python -m unittest -v test_backend.py`; the workflow does not execute generated code.
+Run its generated backend tests manually:
 
-## Project files
+```bash
+python -m unittest -v test_backend.py
+```
 
-- `app.py` — Streamlit interface and workflow results.
-- `crew.py` — compatibility exports for the CrewAI workflow.
-- `delivery_team/crew_config/agents.yaml` — all four engineering role definitions.
-- `delivery_team/crew_config/tasks.yaml` — design, backend, frontend, and test tasks.
-- `output/` — each run's complete project files, kept in its own subfolder.
-- `.env.example` — OpenAI and Gemini environment template.
-- `requirements.txt` — Python dependencies.
+The generator checks that required deliverables are present and parses Python files for syntax errors. It **does not execute generated source code or run generated tests automatically**. Review files before running them.
+
+Token counts are the usage metrics returned by CrewAI for the selected workflow. They are provider-reported usage, not an independent tokenizer estimate or billing statement. If the provider does not return token usage, the UI may show zero.
+
+## 🗂️ Project structure
+
+```text
+app.py                              # Streamlit UI, progress, workflow results
+crew.py                             # Compatibility exports
+delivery_team/
+├── config.py                       # Reads models from YAML and keys from .env
+├── team.py                         # Builds agents, tasks, and process modes
+└── crew_config/
+    ├── agents.yaml                 # Agent roles and LLM models
+    └── tasks.yaml                  # Design, implementation, and test instructions
+docs/images/
+├── northstar-dashboard.png         # Main application screenshot
+└── workflow-results.png            # Runtime and token result screenshot
+.env.example                        # API-key template
+requirements.txt                    # Generator dependencies
+output/                             # Generated project folders
+```
+
+## 🛠️ Limitations and troubleshooting
+
+<details>
+<summary><strong>Missing API key</strong></summary>
+
+Confirm `.env` exists in the repository root and contains a key matching every provider configured in `agents.yaml`. Restart Streamlit after changing environment values.
+</details>
+
+<details>
+<summary><strong>Quota, rate-limit, or provider error</strong></summary>
+
+Check the provider account's API quota and billing status. Compare mode performs two full workflow runs, so it can use substantially more quota than a single mode.
+</details>
+
+<details>
+<summary><strong>Sequential mode reports a missing agent</strong></summary>
+
+CrewAI requires each Sequential task to have an assigned agent. The team builder assigns the design task to the Engineering Lead in Sequential mode and assigns implementation/test tasks to their respective specialists.
+</details>
+
+<details>
+<summary><strong>Generated app does not start</strong></summary>
+
+Open the run folder, review the generated files, install its `requirements.txt`, and check any syntax or runtime message. The generator performs syntax checks only and does not guarantee that generated code is bug-free.
+</details>
+
+## 🔗 Related documentation
+
+- [CrewAI documentation](https://docs.crewai.com/)
+- [CrewAI hierarchical process](https://docs.crewai.com/en/learn/hierarchical-process)
+- [Streamlit documentation](https://docs.streamlit.io/)
+- [Gradio documentation](https://www.gradio.app/docs)
+- [Gemini API key and setup](https://ai.google.dev/gemini-api/docs/api-key)
+- [OpenAI API keys](https://platform.openai.com/api-keys)
+- [Python virtual environments](https://docs.python.org/3/library/venv.html)
+
+---
+
+<div align="center">
+
+Built with Streamlit, CrewAI, Gemini / OpenAI, and Gradio.
+
+</div>
